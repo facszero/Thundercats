@@ -35,7 +35,7 @@ func _init():
 func spawn(p,x: float,lane: int):
 	var foe = p.RoadFoe.new(x,lane,false)
 	foe.spacing = p.patrol.size()*9
-	p.patrol.append(foe)
+	p.enlist(foe)
 
 func can_enter_lane(p,target: int) -> bool:
 	for root in ROOTS:

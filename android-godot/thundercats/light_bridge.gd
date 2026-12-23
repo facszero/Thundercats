@@ -277,7 +277,7 @@ func paint(p):
 	if second and not bridge_clear(p):
 		var current := wave+1 if p.patrol.is_empty() else wave
 		progress="Oleada %d/%d" % [current,WAVES.size()]
-	if tug!=null and tug_down<1.6: progress="Tug Mug %d/%d" % [tug_hp,TUG_MAX]
+	if tug!=null and tug_down<1.6: progress="Tug Mug %d/%d" % [tug_hp,TUG_MAX*p.boss_scale()]
 	hud(p,"Nivel 11 · Puente de la Luz",hint,progress,"¡El ThunderTank llegó a la otra orilla!")
 const TUG_ART = preload("res://thundercats/tug-mug.png")
 const TUG_MAX := 7

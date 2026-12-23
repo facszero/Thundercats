@@ -52,8 +52,8 @@ func begin(next: Phase):
 	clock=0
 	recoil=0
 
-func start_shadows():
-	true_hits=3
+func start_shadows(p):
+	true_hits=3*p.boss_scale()
 	round_index=0
 	hit_round=false
 	begin(Phase.SHADOWS)
@@ -217,13 +217,13 @@ func paint(p):
 	match phase:
 		Phase.SHADOWS:
 			hint="Buscá la figura que proyecta sombra y golpeala antes del conjuro."
-			progress="Hechizo %d/3"%true_hits
+			progress="Hechizo %d/%d" % [true_hits,3*p.boss_scale()]
 		Phase.INVOCATION:
 			hint="Los Antiguos Espíritus responden a Mumm-Ra…"
 			progress="Invocación"
 		Phase.DUEL:
 			hint="Esquivá sus golpes. Cuando aterrice, saltá la onda y contraatacá."
-			progress="Mumm-Ra %d/7"%strength
+			progress="Mumm-Ra %d/%d" % [strength,7*p.boss_scale()]
 		Phase.SEAL:
 			hint="Mumm-Ra vuelve al sarcófago. La Tercera Tierra está a salvo."
 			progress="Victoria"
@@ -231,7 +231,7 @@ func paint(p):
 
 func spawn_champ(p):
 	champ=p.RoadFoe.new(minf(2820,p.rider_x+610) if p.rider_x<2200 else p.rider_x-405,1,false)
-	hp=MAX_HP[champ_index]
+	hp=MAX_HP[champ_index]*p.boss_scale()
 	recoil=0
 	down=0
 	cycle=0
@@ -253,7 +253,7 @@ func challenge(p,dt:float,striking:bool):
 		if down>=1.22:
 			champ_index+=1
 			if champ_index in [1,3]:
-				start_shadows()
+				start_shadows(p)
 			else:spawn_champ(p)
 		return
 	var prev:=cycle

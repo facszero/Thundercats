@@ -10,9 +10,7 @@ const CASTLE = preload("res://thundercats/plundarr-castle.webp")
 const MACHINE = preload("res://thundercats/plundarr-machine.webp")
 const BRIDGE_START := 3555.0
 const BRIDGE_SPAN := 640.0
-var bird_time := -1.0
-var bird_down := -1.0
-var bird_contact := -1
+var birds:Array=[]
 var view_time := -1.0
 var bridge_step := -1
 
@@ -45,8 +43,16 @@ func begin(p):
 	p.swing = 0
 	p.recovery = 0
 	for branch in [1,3,5,7,9,11]:
-		sentries[branch] = p.RoadFoe.new(BOUGHS[branch].get_center().x,0,false)
+		var b:Rect2=BOUGHS[branch%BOUGHS.size()]
+		for i in p.copies():
+			sentries[branch+i*BOUGHS.size()] = p.RoadFoe.new(b.position.x+b.size.x*(i+0.5)/p.copies(),0,false)
+	for i in p.copies():
+		var flyer:=Bird.new()
+		flyer.delay_x=i*140
+		birds.append(flyer)
 	foes = [p.RoadFoe.new(790,1,false),p.RoadFoe.new(1440,2,false)]
+	if p.hard:
+		for i in 4:foes.append(p.RoadFoe.new(630+i*290,[0,2,1,0][i],false))
 
 func set_road(p, active: bool):
 	if road_open==active: return
@@ -76,12 +82,18 @@ func camera_target(p) -> Vector2:
 func bridge_height(x: float) -> float:
 	return 9+12*sin(PI*clampf((x-BRIDGE_START)/BRIDGE_SPAN,0,1))
 
-func bird_position() -> Vector2:
-	if bird_time<0: return Vector2(4180,-46)
-	var pass_number := floori(bird_time/3.4)
-	var t := smoothstep(0.22,3.15,fmod(bird_time,3.4))
-	var x := lerpf(4180,3490,t if pass_number%2==0 else 1-t)
-	return Vector2(x,-193+166*pow(sin(PI*t),2)+147*(1-smoothstep(0,0.5,bird_time)))
+class Bird:
+	var delay_x:=0
+	var bird_time := -1.0
+	var bird_down := -1.0
+	var bird_contact := -1
+
+	func bird_position() -> Vector2:
+		if bird_time<0: return Vector2(4180,-46)
+		var pass_number := floori(bird_time/3.4)
+		var t := smoothstep(0.22,3.15,fmod(bird_time,3.4))
+		var x := lerpf(4180,3490,t if pass_number%2==0 else 1-t)
+		return Vector2(x,-193+166*pow(sin(PI*t),2)+147*(1-smoothstep(0,0.5,bird_time)))
 
 func lookout(p,dt: float):
 	view_time += dt
@@ -137,10 +149,13 @@ func advance(p, dt: float, axis: float):
 			elif hit: p.hits += 1
 	for branch in sentries:
 		var foe = sentries[branch]
-		var b: Rect2 = BOUGHS[branch]
+		var b: Rect2 = BOUGHS[branch%BOUGHS.size()]
 		if foe.z>=0:
 			foe.z+=dt
 			continue
+		if p.hard:
+			b.size.x/=3
+			b.position.x+=floori(float(branch)/BOUGHS.size())*b.size.x
 		var close := absf(p.walker.y-b.position.y)<85 and absf(p.walker.x-foe.x)<160
 		foe.cooldown = maxf(0,foe.cooldown-dt)
 		if close:
@@ -156,18 +171,19 @@ func advance(p, dt: float, axis: float):
 		elif close and absf(gap)<58 and foe.cooldown<=0:
 			p.hits+=1
 			foe.cooldown=1.65
-	if p.walker.x>=3510 and bird_time<0: bird_time = 0
-	if bird_down>=0: bird_down += dt
-	elif bird_time>=0:
-		bird_time += dt
-		var bird := bird_position()
-		var delta: Vector2 = bird-(p.walker-Vector2(0,68))
-		if p.swing>0 and (p.hero==0 or p.swing<=0.22) and delta.x*p.facing>=-28 and delta.x*p.facing<p.STRIKE_REACH[p.hero] and absf(delta.y)<82:
-			bird_down = 0
-			p.castle_audio.impact()
-		elif bird_contact!=floori(bird_time/3.4) and absf(delta.x)<42 and absf(delta.y)<65:
-			p.hits += 1
-			bird_contact = floori(bird_time/3.4)
+	for flyer:Bird in birds:
+		if p.walker.x>=3510+flyer.delay_x and flyer.bird_time<0: flyer.bird_time = 0
+		if flyer.bird_down>=0: flyer.bird_down += dt
+		elif flyer.bird_time>=0:
+			flyer.bird_time += dt
+			var bird := flyer.bird_position()
+			var delta: Vector2 = bird-(p.walker-Vector2(0,68))
+			if p.swing>0 and (p.hero==0 or p.swing<=0.22) and delta.x*p.facing>=-28 and delta.x*p.facing<p.STRIKE_REACH[p.hero] and absf(delta.y)<82:
+				flyer.bird_down = 0
+				p.castle_audio.impact()
+			elif flyer.bird_contact!=floori(flyer.bird_time/3.4) and absf(delta.x)<42 and absf(delta.y)<65:
+				p.hits += 1
+				flyer.bird_contact = floori(flyer.bird_time/3.4)
 	if p.walker.y>maxf(resting_y+570,780) or p.hits>=p.MAX_LIVES: restore(p)
 	camera = camera.lerp(camera_target(p),1-exp(-dt*5.5))
 	if p.grounded and p.walker.x>=END_X and floor_y==BOUGHS[-1].position.y:
@@ -236,16 +252,17 @@ func paint(p):
 	for branch in sentries:
 		var foe = sentries[branch]
 		if foe.z>=0.88: continue
-		var feet := Vector2(foe.x,BOUGHS[branch].position.y)-camera
+		var feet := Vector2(foe.x,BOUGHS[branch%BOUGHS.size()].position.y)-camera
 		var pose := 2 if foe.cooldown>1.25 else int(foe.x/23)%2
 		if foe.z>=0: pose=3 if foe.z<0.35 else 4
 		p.draw_enemy(feet,1,pose,1-smoothstep(0.55,0.88,foe.z),foe.heading)
-	if bird_down<0.8:
-		var bird := bird_position()-camera+Vector2(0,maxf(0,bird_down)*155)
-		var frame := 0 if bird_time<=0 else int(p.water_time*7)%2
-		if bird_time>0 and bird_position().y>-75: frame = 2
-		if bird_down>=0: frame = 3
-		p.draw_enemy(bird,2,frame,1-smoothstep(0.42,0.8,bird_down),-1 if bird_time<0 or floori(bird_time/3.4)%2==0 else 1)
+	for flyer:Bird in birds:
+		if flyer.bird_down<0.8 and (flyer.delay_x==0 or flyer.bird_time>=0):
+			var bird := flyer.bird_position()-camera+Vector2(0,maxf(0,flyer.bird_down)*155)
+			var frame := 0 if flyer.bird_time<=0 else int(p.water_time*7)%2
+			if flyer.bird_time>0 and flyer.bird_position().y>-75: frame = 2
+			if flyer.bird_down>=0: frame = 3
+			p.draw_enemy(bird,2,frame,1-smoothstep(0.42,0.8,flyer.bird_down),-1 if flyer.bird_time<0 or floori(flyer.bird_time/3.4)%2==0 else 1)
 	for index in 3:
 		for foe in foes:
 			if roundi(foe.y)!=index or foe.z>0.88: continue

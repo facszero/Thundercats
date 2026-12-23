@@ -109,4 +109,4 @@ func paint(p):
 	var hint:="Perseguí al convoy. Saltá los proyectiles o desvialos con tu arma."
 	if time>=APPROACH:hint="Jackalman aborda el tanque. Golpealo cuando aterrice en la cubierta."
 	if armor==0:hint="La retaguardia cayó. El convoy huye hacia el Puente de la Luz."
-	hud(p,"Nivel 10 · Torre de los Augurios",hint,"Jackalman %d/5" % armor if time>=APPROACH else "Convoy %d%%" % int(100*minf(time/APPROACH,1)), "¡Paso libre hacia el Puente de la Luz!")
+	hud(p,"Nivel 10 · Torre de los Augurios",hint,"Jackalman %d/%d" % [armor,5*p.boss_scale()] if time>=APPROACH else "Convoy %d%%" % int(100*minf(time/APPROACH,1)), "¡Paso libre hacia el Puente de la Luz!")

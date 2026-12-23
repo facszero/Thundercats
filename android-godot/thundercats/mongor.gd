@@ -149,4 +149,4 @@ func paint(p):
 	if reveal>=0:hint="¡La sombra del guía es la de Mumm-Ra!"
 	if reveal>=2.6:hint="Solo el verdadero proyecta sombra. Esquivá su embestida y contraatacá."
 	if escape>=0:hint="Mumm-Ra abandona el disfraz y escapa hacia el desierto."
-	hud(p,"Nivel 9 · Ruinas de Mongor",hint,"Pumm-Ra %d/7"%hp if reveal>=0 else "Fuegos %d/2"%(int(lit[0])+int(lit[1])),"Mumm-Ra escapó. El disfraz de Pumm-Ra quedó atrás.")
+	hud(p,"Nivel 9 · Ruinas de Mongor",hint,"Pumm-Ra %d/%d" % [hp,7*p.boss_scale()] if reveal>=0 else "Fuegos %d/2"%(int(lit[0])+int(lit[1])),"Mumm-Ra escapó. El disfraz de Pumm-Ra quedó atrás.")

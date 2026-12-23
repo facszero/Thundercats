@@ -89,10 +89,11 @@ func road_length() -> float:
 	return 16200.0 if route==0 else (9600.0 if route==CASTLE_ROUTE else 5400.0)
 
 func road_boss_max() -> int:
-	return 8 if route==CASTLE_ROUTE else (5 if route==0 else 6)
+	return 5 if route==0 else (8 if route==CASTLE_ROUTE else 6)*boss_scale()
 
 func road_waves() -> Array:
-	return [[1,2,0],[2,0,1],[0,2,1],[1,0,2],[2,1,0]] if route==1 else PATROL_WAVES
+	var waves:Array=[[1,2,0],[2,0,1],[0,2,1],[1,0,2],[2,1,0]] if route==1 else PATROL_WAVES
+	return waves+waves+waves if hard else waves
 const LEDGE = preload("res://thundercats/ledge.webp")
 const LANE_WIDTH := 33.0
 const PATROL_WAVES = [[1,2],[0,1],[2,0]]
@@ -110,6 +111,7 @@ class RoadFoe:
 	var punch := -1.0
 	var cooldown := 0.0
 	var spacing := 0.0
+	var reserves:=0
 	var walking:=false
 	var stride:=0.0
 	func step_from(previous:Vector2):
@@ -154,6 +156,33 @@ const LEVEL_NAMES = [
 ]
 var selected_level := 0
 var test_mode := false
+var hard:=false
+var difficulty_buttons:Array[Button]=[]
+var raiders_left:=1
+
+func copies() -> int:
+	return 3 if hard else 1
+
+func boss_scale() -> int:
+	return 2 if hard and selected_level!=0 else 1
+
+func choose_difficulty(value:bool):
+	hard=value
+	for i in difficulty_buttons.size():
+		var b:=difficulty_buttons[i]
+		var active:=i==int(hard)
+		b.set_pressed_no_signal(active)
+		b.add_theme_color_override("font_pressed_color",Color("#fff2cf"))
+		b.add_theme_color_override("font_color",Color("#ddd6c9"))
+		for state in ["normal","hover","hover_pressed","pressed","focus"]:
+			var panel:=StyleBoxFlat.new()
+			panel.bg_color=Color("#92202b" if hard else "#116355") if active else Color("#171323")
+			panel.border_color=Color("#ffcc72") if active or state=="focus" else Color("#796264")
+			panel.set_border_width_all(3 if active or state=="focus" else 1)
+			if state=="focus":panel.bg_color=Color.TRANSPARENT
+			panel.skew=Vector2(-0.12,0)
+			b.add_theme_stylebox_override(state,panel)
+	queue_redraw()
 var walker := Vector2.ZERO
 var grounded := true
 var facing := 1.0
@@ -288,6 +317,13 @@ func show_selector():
 		var action := start_selected_level.bind(i)
 		var b := button(HEROES[i], Vector2(80+i*288,622), Vector2(256,62), action)
 		if i == 0: b.grab_focus()
+	difficulty_buttons.clear()
+	for i in 2:
+		var pick:=button("FÁCIL" if i==0 else "DIFÍCIL",Vector2(490+i*160,298),Vector2(148,60),choose_difficulty.bind(i==1))
+		pick.toggle_mode=true
+		pick.add_theme_font_override("font",ARCADE)
+		difficulty_buttons.append(pick)
+	choose_difficulty(hard)
 	queue_redraw()
 
 func show_levels():
@@ -391,9 +427,10 @@ func start_run(index: int, stage: int):
 	deck_index = 0
 	boarders.clear()
 	boarding_count=0
-	next_boarder=1.3
+	next_boarder=1.3/copies()
 	escort_time = 0
 	raider_age = -1
+	raiders_left=copies()
 	raider_hit = -1
 	arrival = 0
 	rescue_hint = 0
@@ -420,6 +457,9 @@ func start_run(index: int, stage: int):
 		var marker := float(markers[i])
 		if i%2==(1 if route==CASTLE_ROUTE else route):
 			skycutters.append(marker)
+			if hard:
+				skycutters.append(marker-185)
+				skycutters.append(marker+185)
 		else:
 			mines.append(marker)
 	clear_controls()
@@ -447,6 +487,7 @@ func start_fortress(index: int):
 	mode = "fortress"
 	dismount = 0
 	fortress = FORTRESS.new()
+	fortress.hp*=boss_scale()
 	reset_foot_hero()
 	setup_foot_controls()
 
@@ -487,13 +528,24 @@ func advance_foot_pose(dt: float,axis: float,before: float) -> bool:
 	recovery = maxf(0,recovery-dt)
 	return swing>0 and (hero==0 or swing<=0.22)
 
+func enlist(guard:RoadFoe):
+	guard.reserves=copies()-1
+	patrol.append(guard)
+
 func update_foot_guards(dt: float,striking: bool) -> bool:
 	var received_hit := false
 	for i in range(patrol.size()-1,-1,-1):
 		var foe = patrol[i]
 		if foe.z>=0:
 			foe.z += dt
-			if foe.z>0.75: patrol.remove_at(i)
+			if foe.z>0.75:
+				if foe.reserves>0:
+					var side:=1 if foe.x>=rider_x else -1
+					var reinforcement:=RoadFoe.new(rider_x+side*(610+i*105),(lane+i+foe.reserves)%3,false)
+					reinforcement.spacing=foe.spacing
+					reinforcement.reserves=foe.reserves-1
+					patrol[i]=reinforcement
+				else:patrol.remove_at(i)
 			continue
 		var contact: bool = chase(foe,dt,false)
 		var gap: float = (foe.x-rider_x)*facing
@@ -536,6 +588,17 @@ func start_chapter(index: int,level: int):
 		11: chapter = DESERT.new()
 		12: chapter = PYRAMID.new()
 		13: chapter = CRYPT.new()
+	match level:
+		8: chapter.hp*=boss_scale()
+		9,11: chapter.armor*=boss_scale()
+		10:
+			chapter.hp*=boss_scale()
+			chapter.tug_hp*=boss_scale()
+		12:
+			chapter.slithe_hp*=boss_scale()
+			chapter.rat_hp*=boss_scale()
+			chapter.prepare_dives(copies())
+		13: chapter.strength*=boss_scale()
 	reset_foot_hero()
 	if level in [9,10,11,12]:
 		rider_x = 332
@@ -853,7 +916,7 @@ func update_patrol(dt: float, striking: bool):
 		patrol_delay -= dt
 		if patrol_delay<=0 and patrol_wave<road_waves().size():
 			for i in road_waves()[patrol_wave].size():
-				var foe := RoadFoe.new(1320+i*160,road_waves()[patrol_wave][i],route==1 and i==2 and patrol_wave%2==0)
+				var foe := RoadFoe.new(1320+i*160,road_waves()[patrol_wave][i],route==1 and i==2 and (patrol_wave%5)%2==0)
 				foe.cooldown = i*(1.25 if foe.airborne else 0.35)
 				foe.spacing = i*25
 				patrol.append(foe)
@@ -954,7 +1017,8 @@ func caption(at: Vector2, words: String, font_size: int):
 const ARCADE=preload("res://thundercats/Anton.ttf")
 var stage_status:=""
 func plate(x,y,w,h,color):
-	draw_colored_polygon(PackedVector2Array([Vector2(x+10,y),Vector2(x+w,y),Vector2(x+w-10,y+h),Vector2(x,y+h)]),Color(color))
+	var bevel:=minf(10,w*0.42)
+	draw_colored_polygon(PackedVector2Array([Vector2(x+bevel,y),Vector2(x+w,y),Vector2(x+w-bevel,y+h),Vector2(x,y+h)]),Color(color))
 
 func label(x,y,words,n,col,limit:=400):
 	while n>13 and ARCADE.get_string_size(words,0,-1,n).x>limit:n-=1
@@ -1028,6 +1092,12 @@ func draw_scene():
 	if mode == "select":
 		draw_texture_rect(LINEUP,Rect2(0,0,1280,720),false)
 		draw_rect(Rect2(0,392,1280,328),Color(0.025,0.025,0.04,0.72))
+		plate(300,287,680,82,"#181320ed")
+		label(330,340,"DIFICULTAD",26,"#ffda8c")
+		if hard:
+			label(816,324,"COMUNES X3",19,"#fff1ce")
+			label(816,347,"VIDA JEFES X2",19,"#fff1ce")
+		else:label(822,337,"CLÁSICO",20,"#fff1ce")
 		caption(Vector2(80,439),"Elegí tu héroe   /   "+LEVEL_NAMES[selected_level],32)
 		for i in HEROES.size():
 			draw_texture_rect_region(ATLAS,Rect2(80+i*288,458,256,158),Rect2(i*256,0,256,158))
@@ -1351,14 +1421,14 @@ var boarding_count := 0
 
 func advance_boarders(dt: float):
 	next_boarder -= dt
-	if next_boarder<=0 and boarders.size()<3 and raider_hit<0:
+	if next_boarder<=0 and boarders.size()<3*copies() and raider_hit<0:
 		var deck := boarding_count%3
 		var edge := deck_range(deck)
 		var guard := RoadFoe.new(edge.y-16,deck,false)
 		guard.cooldown=1.1
 		boarders.append(guard)
 		boarding_count+=1
-		next_boarder=3.8
+		next_boarder=3.8/copies()
 	for i in range(boarders.size()-1,-1,-1):
 		var guard: RoadFoe=boarders[i]
 		if guard.z>=0:
@@ -1448,6 +1518,13 @@ func update_escort(dt: float, axis: float):
 		boss_flash = maxf(0,boss_flash-dt)
 	elif raider_hit>=0:
 		raider_hit += dt
+		if raiders_left>1:
+			if raider_hit>=0.86:
+				raiders_left-=1
+				raider_hit=-1
+				raider_age=0
+				raider_x=wagon_left(2)+256
+			return
 		arrival = minf(1,arrival+dt/4)
 		if arrival>=1: finish_run(true)
 
@@ -1583,6 +1660,7 @@ var taunts: Dictionary={}
 var fight_clock:=0.0
 
 func boss_meter(key: String,health: int,maximum: int,head: Vector2,line: String,slot:=0,dual:=false):
+	if mode!="ride":maximum*=boss_scale()
 	if dual:
 		energy(775+slot*183,181,key,health,maximum)
 	else:energy(862,246,key,health,maximum)

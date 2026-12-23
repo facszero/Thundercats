@@ -137,7 +137,7 @@ func paint(p):
 	if time>=ARRIVAL-3:hint="Avanzá sobre el techo y golpeá el enganche amarillo cuando brille."
 	if pushed:hint="¡Ratar-O empuja! Saltá antes de que la arena ceda."
 	if armor==0:hint="¡La máquina quedó atrás! Seguí las huellas hasta la Pirámide Negra."
-	var progress:="Ratar-O %d/4" % armor if encounter else "Dunas %d/3" % passed
+	var progress:="Ratar-O %d/%d" % [armor,4*p.boss_scale()] if encounter else "Dunas %d/3" % passed
 	hud(p,"Nivel 12 · Arenas Hundidas",hint,progress,"¡Ruta abierta hacia la Pirámide Negra!")
 
 var belt := Curve2D.new()

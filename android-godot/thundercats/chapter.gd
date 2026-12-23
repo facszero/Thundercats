@@ -27,7 +27,7 @@ func hit_player(p):
 func guard(p,x: float,lane: int):
 	var foe = p.RoadFoe.new(x,lane,false)
 	foe.spacing = 10*p.patrol.size()
-	p.patrol.append(foe)
+	p.enlist(foe)
 
 func in_reach(p,x: float,lane: int) -> bool:
 	var dx: float = (x-p.rider_x)*p.facing

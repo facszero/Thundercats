@@ -34,7 +34,7 @@ func guards(p,dt: float,striking: bool):
 		for i in (2 if post<2 else 3):
 			var foe = p.RoadFoe.new(POSTS[post]+510+i*145,(post+i)%3,false)
 			foe.spacing = i*12
-			p.patrol.append(foe)
+			p.enlist(foe)
 	if p.update_foot_guards(dt,striking): damage(p)
 	if locked and p.patrol.is_empty():
 		locked = false
@@ -178,7 +178,7 @@ func paint(p):
 	elif obstacle_hint>0: hint = "Rodeá el pilar por el carril de abajo."
 	p.draw_rect(Rect2(0,0,1280,76),Color(0.07,0.055,0.10,0.91))
 	p.caption(Vector2(30,46),"Nivel 6 · Fortaleza de Plun-Darr   /   "+p.HEROES[p.hero],26)
-	p.stage_status=("Vultureman %d/6" % hp) if encounter else "%d%%" % int(100*p.rider_x/END)
+	p.stage_status=("Vultureman %d/%d" % [hp,6*p.boss_scale()]) if encounter else "%d%%" % int(100*p.rider_x/END)
 	p.caption(Vector2(1030,50),p.lives_text(),21)
 	if p.mode=="fortress_done":
 		p.draw_rect(Rect2(272,227,736,318),Color("#231d30"))

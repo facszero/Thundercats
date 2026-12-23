@@ -12,11 +12,17 @@ const MINES := [3,5,8,10,12,15]
 const SALVOS := [6,9,11,14,16]
 # Distance at which each dive crosses the middle of the roof, between volleys.
 const DIVES := [945.0,1550.0,2540.0,3110.0,4100.0,5150.0,6580.0,7910.0]
-var next_dive:=0
-var wing:=Vector2.INF
-var spent:=false
-var fall_at:=Vector2.ZERO
-var fall_age:=2.0
+var flyers:Array=[]
+
+func prepare_dives(count:int):
+	for i in count:
+		var flyer:=Diver.new()
+		flyer.offset=(i-(count-1)*0.5)*78
+		flyers.append(flyer)
+
+func down_wing(p):
+	for flyer in flyers:flyer.down_wing(p)
+
 var follow_up:=-1.0
 var shot_mines:Array[bool]=[]
 const ART_SCALE := 1.46
@@ -68,7 +74,7 @@ func advance(p,dt: float,axis: float):
 				var striking:bool=p.advance_foot_pose(dt,axis,before)
 				p.distance=minf(ROAD,p.distance+dt*RATE)
 				camera=p.distance
-				advance_wing(p,dt,striking)
+				for flyer in flyers:flyer.advance_wing(p,dt,striking,self)
 				if fired<POSTS.size() and POSTS[fired]-camera<859:
 					shots.append(POSTS[fired])
 					shot_mines.append(fired in MINES)
@@ -235,13 +241,15 @@ func paint(p):
 	if phase==Phase.TANK or phase==Phase.DISMOUNT:
 		var offset:=0.0 if phase==Phase.TANK else 1000*clock*clock
 		var bob:=0.7*sin(p.distance/17)
-		if fall_age<0.86:
-			var feet:=fall_at+Vector2(-fall_age*165,(p.GROUND_Y-fall_at.y)*smoothstep(0,0.54,fall_age))
-			p.draw_enemy(feet,2,3 if fall_age<0.43 else 4,1-smoothstep(0.51,0.86,fall_age))
+		for flyer in flyers:
+			if flyer.fall_age<0.86:
+				var feet:Vector2=flyer.fall_at+Vector2(-flyer.fall_age*165,(p.GROUND_Y-flyer.fall_at.y)*smoothstep(0,0.54,flyer.fall_age))
+				p.draw_enemy(feet,2,3 if flyer.fall_age<0.43 else 4,1-smoothstep(0.51,0.86,flyer.fall_age))
 		p.draw_vehicle(offset,bob)
-		if wing.is_finite():
-			var frame:=2 if wing.x>p.rider_x-28 and wing.x<p.rider_x+170 else int(time*9)%2
-			p.draw_enemy(wing,2,frame)
+		for flyer in flyers:
+			if flyer.wing.is_finite():
+				var frame:=2 if flyer.wing.x>p.rider_x-28 and flyer.wing.x<p.rider_x+170 else int(time*9)%2
+				p.draw_enemy(flyer.wing,2,frame)
 		if phase==Phase.TANK:p.draw_rider(Vector2(p.rider_x,p.ROOF_FEET+bob-p.altitude),p.facing,true)
 		else:
 			var t:=clampf(clock/0.9,0,1)
@@ -269,31 +277,39 @@ func paint(p):
 		if slithe_hp==0 and rat_hp==0:hint="La puerta se abre. Entrá por el carril de arriba."
 	hud(p,"Nivel 13 · Cerco de la Pirámide",hint,progress,"¡Entraste en la Pirámide Negra!")
 
-func advance_wing(p,dt:float,striking:bool):
-	fall_age+=dt
-	if next_dive>=DIVES.size():return
-	var x:float=310+(DIVES[next_dive]-camera)*3.65
-	if x>1360:return
-	if x< -80:
+class Diver:
+	var offset:=0.0
+	var next_dive:=0
+	var wing:=Vector2.INF
+	var spent:=false
+	var fall_at:=Vector2.ZERO
+	var fall_age:=2.0
+
+	func advance_wing(p,dt:float,striking:bool,level):
+		fall_age+=dt
+		if next_dive>=level.DIVES.size():return
+		var x:float=310+(level.DIVES[next_dive]+offset-level.camera)*3.65
+		if x>1360:return
+		if x< -80:
+			wing=Vector2.INF
+			next_dive+=1
+			spent=false
+			return
+		var dive:=1-smoothstep(115,670,absf(x-310))
+		wing=Vector2(x,193+sin(level.time*5)*10+dive*216)
+		var gap:float=(x-p.rider_x)*p.facing
+		var height:float=absf(wing.y-55-(p.ROOF_FEET-p.altitude-78))
+		if striking and gap>=-18 and gap<p.STRIKE_REACH[p.hero] and height<80:
+			down_wing(p)
+		elif not spent and absf(gap)<46 and height<65:
+			spent=true
+			level.hit_player(p)
+
+	func down_wing(p):
+		if not wing.is_finite() or wing.x< -77 or wing.x>1357:return
+		fall_at=wing
+		fall_age=0
 		wing=Vector2.INF
 		next_dive+=1
 		spent=false
-		return
-	var dive:=1-smoothstep(115,670,absf(x-310))
-	wing=Vector2(x,193+sin(time*5)*10+dive*216)
-	var gap:float=(x-p.rider_x)*p.facing
-	var height:float=absf(wing.y-55-(p.ROOF_FEET-p.altitude-78))
-	if striking and gap>=-18 and gap<p.STRIKE_REACH[p.hero] and height<80:
-		down_wing(p)
-	elif not spent and absf(gap)<46 and height<65:
-		spent=true
-		hit_player(p)
-
-func down_wing(p):
-	if not wing.is_finite() or wing.x< -77 or wing.x>1357:return
-	fall_at=wing
-	fall_age=0
-	wing=Vector2.INF
-	next_dive+=1
-	spent=false
-	p.castle_audio.impact()
+		p.castle_audio.impact()

@@ -98,11 +98,12 @@ func sweep(p):
 				if Rect2(0,0,1280,800).has_point(at) and foe.z<0:foe.z=0
 			for branch in c.sentries:
 				var guard=c.sentries[branch]
-				if guard.z<0 and Rect2(-50,0,1380,820).has_point(Vector2(guard.x,c.BOUGHS[branch].position.y)-c.camera):guard.z=0
-			var bird:Vector2=c.bird_position()-c.camera
-			if c.bird_down<0 and Rect2(0,0,1280,800).has_point(bird):c.bird_down=0
+				if guard.z<0 and Rect2(-50,0,1380,820).has_point(Vector2(guard.x,c.BOUGHS[branch%c.BOUGHS.size()].position.y)-c.camera):guard.z=0
+			for flyer in c.birds:
+				var bird:Vector2=flyer.bird_position()-c.camera
+				if (flyer.delay_x==0 or flyer.bird_time>=0) and flyer.bird_down<0 and Rect2(0,0,1280,800).has_point(bird):flyer.bird_down=0
 		"fortress":
-			if p.fortress.encounter and visible_x(p.fortress.BENCH-camera):p.fortress.hp=wound(p.fortress.hp,6)
+			if p.fortress.encounter and visible_x(p.fortress.BENCH-camera):p.fortress.hp=wound(p.fortress.hp,6*p.boss_scale())
 		"ride":
 			for i in range(p.skycutters.size()-1,-1,-1):
 				var pos:Vector2=p.cutter_position(p.skycutters[i])
@@ -129,29 +130,29 @@ func chapter_damage(p,camera:float):
 	match p.selected_level:
 		8:
 			if c.reveal>=0 and c.hp>0 and visible_x(c.apparition_x(c.true_lane())-camera):
-				c.hp=wound(c.hp,7)
+				c.hp=wound(c.hp,7*p.boss_scale())
 				if c.hp==0:c.escape=0
 		9:
-			if c.armor>0 and visible_x(c.raider(p).x):c.armor=wound(c.armor,5)
+			if c.armor>0 and visible_x(c.raider(p).x):c.armor=wound(c.armor,5*p.boss_scale())
 		10:
 			if c.tug!=null and c.tug_hp>0 and visible_x(c.tug.x-camera,87):
-				c.hurt_tug(p,roundi(c.TUG_MAX*0.4))
-			elif c.monk!=null and visible_x(c.monk.x-camera):c.hp=wound(c.hp,5)
+				c.hurt_tug(p,roundi(c.TUG_MAX*p.boss_scale()*0.4))
+			elif c.monk!=null and visible_x(c.monk.x-camera):c.hp=wound(c.hp,5*p.boss_scale())
 		11:
-			if c.armor>0 and c.machine_rect().position.x+0.57*c.MACHINE_SIZE.x<1280:c.armor=wound(c.armor,4)
+			if c.armor>0 and c.machine_rect().position.x+0.57*c.MACHINE_SIZE.x<1280:c.armor=wound(c.armor,4*p.boss_scale())
 		12:
 			if c.phase==c.Phase.TANK:c.down_wing(p)
 			if c.on_foot():
-				if visible_x(c.slithe.x-camera):c.slithe_hp=wound(c.slithe_hp,4)
-				if visible_x(c.RAT_X-camera):c.rat_hp=wound(c.rat_hp,4)
+				if visible_x(c.slithe.x-camera):c.slithe_hp=wound(c.slithe_hp,4*p.boss_scale())
+				if visible_x(c.RAT_X-camera):c.rat_hp=wound(c.rat_hp,4*p.boss_scale())
 		13:
 			if c.phase==c.Phase.CHAMPIONS and c.hp>0 and visible_x(c.champ.x-camera):
-				c.hurt_champ(p,roundi(c.MAX_HP[c.champ_index]*0.4))
+				c.hurt_champ(p,roundi(c.MAX_HP[c.champ_index]*p.boss_scale()*0.4))
 			elif c.phase==c.Phase.SHADOWS and visible_x(c.shade_x(c.real_lane())-camera):
-				c.true_hits=wound(c.true_hits,3)
+				c.true_hits=wound(c.true_hits,3*p.boss_scale())
 				if c.true_hits==0:c.finish_shadows(p)
 			elif c.phase==c.Phase.DUEL and visible_x(c.foe.x-camera):
-				c.strength=wound(c.strength,7)
+				c.strength=wound(c.strength,7*p.boss_scale())
 				if c.strength==0:
 					c.exile_start=Vector2(c.foe.x,p.GROUND_Y+c.foe.y*p.LANE_WIDTH)
 					c.start_seal(p)
