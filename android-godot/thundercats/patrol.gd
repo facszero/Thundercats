@@ -222,6 +222,8 @@ var touch_overlay := false
 var browser_axis := 0.0
 
 var engine_box:=StyleBoxFlat.new()
+var mobile
+
 func _ready():
 	engine_box.bg_color=Color("#a56b38")
 	engine_box.border_color=Color("#523728")
@@ -232,6 +234,10 @@ func _ready():
 	add_child(creak)
 	creak.stream = preload("res://thundercats/rope-creak.wav")
 	creak.volume_db = -10
+	if OS.has_feature("android") or "--mobile" in OS.get_cmdline_user_args():
+		mobile=preload("res://thundercats/mobile/pad.gd").new()
+		add_child(mobile)
+		touch_overlay=true
 	if OS.has_feature("web"):
 		browser_pad = JavaScriptBridge.get_interface("thunderPad")
 		if browser_pad:
@@ -253,6 +259,7 @@ func clear_controls():
 	special_button=null
 	castle_audio.set_driving(false)
 	fingers.clear()
+	if mobile:mobile.sync()
 	browser_axis = 0
 	if browser_pad: browser_pad.setMode(mode)
 	for child in controls.get_children():
@@ -606,7 +613,7 @@ func start_chapter(index: int,level: int):
 	setup_foot_controls()
 
 func finish_chapter(won: bool):
-	if won and selected_level==13 and browser_pad:
+	if won and selected_level==13 and (browser_pad or mobile):
 		mode="epilogue"
 		clear_controls()
 		return
@@ -667,6 +674,9 @@ func attack():
 		recovery = 0.48
 
 func _input(event):
+	if mobile and mobile.handle(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E and special_button:
 		activate_special()
 		return

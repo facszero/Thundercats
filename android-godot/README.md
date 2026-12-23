@@ -1,16 +1,16 @@
-# ThunderCats · Patrulla del Cubil 1.1.0
+# ThunderCats · Patrulla del Cubil para Android
 
-Abrí `project.godot` en Godot 4.7.2. La escena principal es `res://thundercats/patrol.tscn`. El proyecto conserva la configuración existente de Android y Windows junto con un perfil Web para exportar el paquete.
+Rama de pruebas para Android ARM64 a partir de la versión web 1.1.0. El paquete de prueba usa el identificador com.facszero.thundercats.prototype, código 110. Incluye música, epílogo y controles multitáctiles locales. El juego mantiene su encuadre de 1280 × 720 y reserva el espacio adicional de la pantalla para las manos.
 
-Desde la raíz del repositorio, con Godot en el PATH y las plantillas Web instaladas, ejecutá
+## Compilación
+
+Usá Godot 4.7.2 con la plantilla de depuración Android de la misma versión, JDK 17, el SDK de Android y una clave de depuración configurados en el editor. Creá la carpeta build y ejecutá desde android-godot
 
 ```sh
-godot --headless --editor --path android-godot --import
-godot --headless --path android-godot --export-pack Web ../web/index.pck
+godot --headless --editor --import
+godot --headless --export-debug "Android Debug" build/ThunderCats-1.1.0.apk
 ```
 
-Si cambia el tamaño del paquete, actualizá el valor de `index.pck` en `web/index.html` con su tamaño en bytes. Conservá los controles, la música y el epílogo del navegador en `web/`.
+Para probar el encuadre en escritorio, ejecutá `godot --resolution 1600x720 -- --mobile`. En el teléfono, probá el salto doble mientras avanzás, los carriles al bajar del tanque, el especial y la vuelta al menú. El APK de depuración se genera localmente. Conservá la misma clave para instalar actualizaciones.
 
-La etiqueta corresponde a la versión web. El perfil Android Debug conserva sus opciones anteriores. Esta entrega no incluye un APK nuevo.
-
-[Volver a la guía del juego](../README.md)
+La versión web permanece en main y en la etiqueta v1.1.0.
