@@ -77,6 +77,7 @@
 			clear();
 			const playing = ['walk','ride','canopy','fortress','mists','chapter'].includes(mode);
 			document.body.classList.toggle('playing', playing);
+			if (playing) positionFull();
 			pad.hidden = !touch || !playing;
 			pad.querySelector('[data-key="attack"]').hidden = !['ride','canopy','fortress','mists','chapter'].includes(mode);
 		}
@@ -99,7 +100,14 @@
 	document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
 
 	const isFull = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+	function positionFull() {
+		full.classList.remove('hud-gap');
+		const gutter = (innerWidth - innerHeight * 16 / 9) / 2;
+		full.classList.toggle('hud-gap', gutter < innerWidth - full.getBoundingClientRect().left + 4);
+	}
+	window.addEventListener('resize', positionFull);
 	function syncFull() {
+		positionFull();
 		full.title = isFull() ? 'Salir de pantalla completa' : 'Pantalla completa';
 		full.setAttribute('aria-label', full.title);
 		full.setAttribute('aria-pressed', String(isFull()));

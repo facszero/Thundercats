@@ -1,6 +1,6 @@
 # ThunderCats · Patrulla del Cubil
 
-Versión **1.0.0** de Fernando Cañete. Campaña de 14 niveles en Godot 4.7.2, con cuatro héroes jugables, tramos a pie y en el ThunderTank, y un epílogo tras la batalla final.
+Versión **1.0.1** de Fernando Cañete. Campaña de 14 niveles en Godot 4.7.2, con cuatro héroes jugables, tramos a pie y en el ThunderTank, y un epílogo tras la batalla final.
 
 - [Jugar la campaña](https://thundercats-thundertank-facs.facs-zero.chatgpt.site/) desde el nivel 1.
 - [Abrir el modo de pruebas](https://thundercats-thundertank-facs.facs-zero.chatgpt.site/?modo=pruebas) para elegir el nivel de inicio.
@@ -21,7 +21,7 @@ Abrí [la campaña](http://127.0.0.1:8000/) o [el selector de niveles](http://12
 - [android-godot/](android-godot/) contiene el proyecto editable. Abrí [project.godot](android-godot/project.godot) en Godot 4.7.2. Los recursos y las escenas de la campaña están en [thundercats/](android-godot/thundercats/).
 - [Dirección de arte](DIRECCION-DE-ARTE.md) reúne las pautas visuales del proyecto.
 
-La etiqueta `v1.0.0` corresponde a la revisión de Sites `d3657d610329207170a251451943da937a0a23ac`. El código fuente y la copia web se sincronizaron para esta entrega. Los cambios posteriores de Sites requieren una nueva sincronización.
+La etiqueta `v1.0.1` corresponde a la revisión de Sites `ffdb403e371fe43804ecf4821cb6f8bd27be3e2a`. El código fuente y la copia web se sincronizaron para esta entrega. Los cambios posteriores de Sites requieren una nueva sincronización.
 
 ## Material anterior
 

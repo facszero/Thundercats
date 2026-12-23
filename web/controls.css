@@ -51,11 +51,19 @@
 	padding: 0 12px;
 	border-radius: 9px;
 }
-body.playing #fullscreen {
-	top: auto;
-	bottom: max(9px, env(safe-area-inset-bottom));
-	right: 50%;
-	transform: translateX(50%);
+#fullscreen { width:44px; padding:0; }
+#fullscreen svg { display:block; margin:auto; width:24px; height:24px; }
+#fullscreen[aria-pressed="true"] path:first-child,
+#fullscreen:not([aria-pressed="true"]) path:last-child { display:none; }
+/* With no usable side margin, fit the icon into the HUD gap at x=300/1280. */
+body.playing #fullscreen.hud-gap {
+	left:calc(50vw - min(26.5625vw,47.22222vh) - 22px);
+	right:auto;
+	top:max(0px,calc(50vh - min(25.15625vw,44.72222vh) - 22px));
+	background:transparent; box-shadow:none; border:0; color:#ffe3a0;
+}
+body.playing #fullscreen.hud-gap svg {
+	width:min(25px,4vw,7vh); height:auto;
 }
 #screen-notice { position: fixed; z-index: 5; left: 50%; top: 15%; transform:translateX(-50%); background:#132032; color:white; padding:8px 14px; font:15px system-ui; }
 
@@ -63,8 +71,10 @@ body.playing #fullscreen {
 .lane-keys[hidden] { display: none; }
 #pad .lane-keys button { border-radius: 12px; font-size: 20px; }
 
-#pad [data-key="special"] { background: #751c26; border-color: #ffbb7c; font-size: clamp(12px,2.1vw,20px); }
-#pad [data-key="special"]:disabled { opacity: .4; }
+#pad [data-key="special"] { background: radial-gradient(circle at 50% 38%,#ff6544,#e42022 66%,#861224); border-color:#ffbb7c; }
+#pad [data-key="special"] img { display:block; width:77%; height:77%; margin:auto; object-fit:contain; pointer-events:none; }
+#pad [data-key="special"].held { filter:brightness(1.35); }
+#pad [data-key="special"]:disabled { opacity:.45; filter:grayscale(1); }
 @font-face { font-family: Anton; src: url('Anton.ttf') format('truetype'); font-display: swap; }
 #epilogue[hidden] { display:none; }
 #epilogue {

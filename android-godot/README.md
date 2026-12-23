@@ -1,4 +1,4 @@
-# ThunderCats · Patrulla del Cubil 1.0.0
+# ThunderCats · Patrulla del Cubil 1.0.1
 
 Abrí `project.godot` en Godot 4.7.2. La escena principal es `res://thundercats/patrol.tscn`. El proyecto conserva la configuración existente de Android y Windows junto con un perfil Web para exportar el paquete.
 

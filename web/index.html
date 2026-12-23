@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
-		<link rel="stylesheet" href="controls.css">
+		<link rel="stylesheet" href="controls.css?v=1.0.1">
 		<title>ThunderCats — Patrulla del Cubil</title>
 		<style>
 html, body, #canvas {
@@ -101,9 +101,9 @@ body {
 		</canvas>
 		<div id="pad" hidden aria-label="Controles del juego">
 			<div class="pad-group"><button data-key="left" aria-label="Mover a la izquierda">◀</button><div class="lane-keys" hidden><button data-key="up" aria-label="Carril de arriba">▲</button><button data-key="down" aria-label="Carril de abajo">▼</button></div><button data-key="right" aria-label="Mover a la derecha">▶</button></div>
-			<div class="pad-group"><button data-key="special" aria-label="Ataque especial">Especial</button><button data-key="jump">Saltar</button><button data-key="attack">Atacar</button></div>
+			<div class="pad-group"><button data-key="special" aria-label="Ataque especial"><img src="special-logo.png" alt="" draggable="false"></button><button data-key="jump">Saltar</button><button data-key="attack">Atacar</button></div>
 		</div>
-		<button id="fullscreen" aria-label="Pantalla completa" title="Pantalla completa">⛶</button>
+		<button id="fullscreen" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/><path d="M9 3V9H3 M21 9H15V3 M15 21V15H21 M3 15H9V21"/></svg></button>
 		<div id="screen-notice" role="status" hidden></div>
 		<button id="enable-music" hidden>♪ Activar música</button>
 		<section id="epilogue" hidden aria-labelledby="ending-title">
@@ -118,7 +118,7 @@ body {
 				<button id="ending-return" type="button">Presioná cualquier tecla para volver al menú</button>
 			</div>
 		</section>
-		<script src="controls.js?v=1.0.0"></script>
+		<script src="controls.js?v=1.0.1"></script>
 
 		<noscript>
 			Your browser does not support JavaScript.
